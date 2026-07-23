@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ФК Путь — Футбольный менеджер</title>
+    <style>
+        :root { --bg: #1a1d23; --panel: #21252b; --accent: #4caf50; --accent2: #ff9800; --danger: #e53935; --text: #e0e0e0; --text2: #9e9e9e; --border: #333842; --radius: 10px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; -webkit-tap-highlight-color: transparent; user-select: none; }
+        #app { width: 100%; max-width: 800px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+        .header { background: var(--panel); border-radius: var(--radius); padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.4); flex-wrap: wrap; gap: 8px; }
+        .header h1 { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+        .header .info { display: flex; gap: 16px; font-size: 0.85rem; color: var(--text2); }
+        .header .info span { color: var(--text); font-weight: 600; }
+        .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+        .nav button { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+        .panel { background: var(--panel); border-radius: var(--radius); padding: 16px 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+        .panel h2 { font-size: 1.1rem; margin-bottom: 12px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .btn { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .btn.small { padding: 6px 12px; font-size: 0.78rem; }
+        .btn.accent2 { background: var(--accent2); }
+        .btn:disabled { opacity: 0.4; pointer-events: none; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        th, td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--text2); font-weight: 600; font-size: 0.75rem; }
+        .match-log { background: #1a1d23; border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 350px; overflow-y: auto; font-size: 0.82rem; font-family: 'Courier New', monospace; }
+        .match-log .goal { color: #4caf50; font-weight: 700; }
+        .match-log .goal-conceded { color: #e53935; font-weight: 700; }
+        .fin-bar { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; }
+        .fin-item { background: var(--bg); padding: 10px 14px; border-radius: 8px; text-align: center; flex: 1; min-width: 80px; }
+        .fin-item .val { font-size: 1.2rem; font-weight: 700; }
+        .green { color: #4caf50; } .red { color: #e53935; } .gold { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header" id="main-header" style="display:none;">
+            <div><h1>⚽ ФК Путь</h1><div class="info">Тур <span id="tour-info">1</span>/34 · Место <span id="place-info">-</span> · Бюджет: <span id="budget-info">0</span> ₽</div></div>
+            <div class="nav">
+                <button class="active" data-screen="squad">🧍 Состав</button>
+                <button data-screen="league">📊 Лига</button>
+                <button data-screen="transfers">🔄 Рынок</button>
+                <button data-screen="finances">💰 Финансы</button>
+            </div>
+        </div>
+        <div class="panel" id="screen-squad"><h2>Загрузка...</h2></div>
+        <div class="panel" id="screen-league" style="display:none;"><h2>🏆 Турнирная таблица</h2><div style="overflow-x:auto;"><table id="league-table"><thead><tr><th>#</th><th>Команда</th><th>И</th><th>В</th><th>Н</th><th>П</th><th>МЗ</th><th>МП</th><th>О</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="panel" id="screen-transfers" style="display:none;"><h2>🔄 Трансферный рынок</h2><p style="font-size:0.8rem;color:var(--text2);">Игроки доступны для покупки.</p><div style="overflow-x:auto;"><table id="transfer-table"><thead><tr><th>Имя</th><th>Поз</th><th>Рейт</th><th>Возр</th><th>Цена</th><th></th></tr></thead><tbody></tbody></table></div><button class="btn small" id="btn-refresh-transfers" style="margin-top:10px;">🔄 Обновить рынок</button></div>
+        <div class="panel" id="screen-finances" style="display:none;"><h2>💰 Финансовый отчёт</h2><div class="fin-bar"><div class="fin-item"><div class="val gold" id="fin-budget">0</div><div class="lbl">Баланс</div></div><div class="fin-item"><div class="val green" id="fin-income">0</div><div class="lbl">Доход</div></div><div class="fin-item"><div class="val red" id="fin-wages">0</div><div class="lbl">Зарплаты</div></div><div class="fin-item"><div class="val" id="fin-profit">0</div><div class="lbl">Прибыль/тур</div></div></div><h3>📋 Зарплатная ведомость</h3><div style="overflow-x:auto;"><table id="wages-table"><thead><tr><th>Игрок</th><th>Зарплата</th><th>Контракт</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <script>
+        // ===== ДАННЫЕ =====
+        const FIRST_LEAGUE_TEAMS = ["Арсенал (Тула)","Велес (Москва)","Волга (Ульяновск)","Енисей (Красноярск)","КАМАЗ (Н.Челны)","Ленинградец (Рощино)","Нефтехимик (Нижнекамск)","Нижний Новгород","Ротор (Волгоград)","СКА-Хабаровск","Сочи","Спартак (Кострома)","Текстильщик (Иваново)","Торпедо (Москва)","Урал (Екатеринбург)","Уфа","Челябинск","Шинник (Ярославль)"];
+        const FIRST_NAMES = ["Алексей","Дмитрий","Сергей","Андрей","Максим","Артём","Иван","Роман","Егор","Никита","Владислав","Павел","Кирилл","Данил","Олег","Михаил"];
+        const LAST_NAMES = ["Соколов","Ковалёв","Белов","Морозов","Зайцев","Фёдоров","Титов","Григорьев","Орлов","Савельев","Медведев","Ларин","Куликов","Баранов","Ершов","Шестаков"];
+        const POSITIONS = ["ВРТ","ЗАЩ","ПЗ","НПД"];
+        function rng(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+        function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+        function generatePlayer(rMin=40,rMax=85,aMin=18,aMax=34){
+            const r=rng(rMin,rMax), a=rng(aMin,aMax), pos=pick(POSITIONS);
+            const name=pick(FIRST_NAMES)+" "+pick(LAST_NAMES);
+            const mod=pos==="НПД"?1.3:pos==="ПЗ"?1.1:pos==="ВРТ"?0.9:1.0;
+            return {name,pos,rating:r,age:a,salary:Math.round(r*80*mod),contract:rng(10,30),id:Date.now()+Math.random()};
+        }
+
+        // ===== СОСТОЯНИЕ =====
+        let G = {
+            tour:1, maxTours:34, budget:500000, ticketIncome:0, totalWages:0,
+            players:[], league:[], transferList:[], tactic:"balanced",
+            formation:"4-4-2", startingIds:new Set(), lastMatchResult:null,
+            playerTeamId:-1, teamChosen:false, seasonOver:false
+        };
+        let schedule=[];
+
+        function initGame(){
+            G.players=[]; const comp={"ВРТ":2,"ЗАЩ":5,"ПЗ":5,"НПД":4};
+            for(let pos in comp) for(let i=0;i<comp[pos];i++){const p=generatePlayer(45,78,19,32);p.pos=pos;G.players.push(p);}
+            G.players.sort((a,b)=>{const o={"ВРТ":0,"ЗАЩ":1,"ПЗ":2,"НПД":3};return o[a.pos]!==o[b.pos]?o[a.pos]-o[b.pos]:b.rating-a.rating;});
+            G.league=FIRST_LEAGUE_TEAMS.map((n,i)=>({name:n,played:0,wins:0,draws:0,losses:0,goalsFor:0,goalsAgainst:0,points:0,isPlayer:false,strength:rng(40,75)}));
+            G.startingIds=new Set(G.players.slice(0,11).map(p=>p.id));
+            refreshTransfers(); updateFinances();
+            G.budget=500000; G.tour=1; G.teamChosen=false; G.seasonOver=false; G.lastMatchResult=null; G.playerTeamId=-1;
+        }
+
+        function chooseTeam(idx){
+            G.league.forEach(t=>t.isPlayer=false);
+            G.playerTeamId=idx; G.league[idx].isPlayer=true;
+            G.league[idx].strength=getTeamRating(G.players.filter(p=>G.startingIds.has(p.id)));
+            G.teamChosen=true;
+            generateSchedule();
+            document.getElementById('main-header').style.display='flex';
+            switchScreen('squad');
+            renderGame();
+        }
+
+        function generateSchedule(){
+            schedule=[]; const n=18, teams=Array.from({length:n},(_,i)=>i);
+            for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++)m.push({home:teams[i],away:teams[n-1-i]});schedule.push({tour:r+1,matches:m});const last=teams.pop();teams.splice(1,0,last);}
+            const fh=[...schedule];for(let i=0;i<fh.length;i++){schedule.push({tour:fh.length+i+1,matches:fh[i].matches.map(m=>({home:m.away,away:m.home}))});}
+        }
+
+        function getOpponent(){
+            if(!schedule.length||G.tour>schedule.length)return null;
+            const r=schedule[G.tour-1]; const m=r.matches.find(m=>m.home===G.playerTeamId||m.away===G.playerTeamId);
+            if(!m)return null; const oi=m.home===G.playerTeamId?m.away:m.home;
+            return {team:G.league[oi],index:oi,isHome:m.home===G.playerTeamId};
+        }
+
+        function getTeamRating(pl){if(pl.length===0)return 30;return Math.round(pl.reduce((s,p)=>s+p.rating,0)/pl.length);}
+
+        function simulateMatch(){
+            if(G.tour>G.maxTours){alert('Сезон завершён!');return;}
+            const opp=getOpponent();if(!opp)return;
+            const sp=G.players.filter(p=>G.startingIds.has(p.id));
+            const myR=sp.length>0?getTeamRating(sp):getTeamRating(G.players);
+            const oppR=opp.team.strength+rng(-6,6);
+            let mod=1.0;if(G.tactic==="attack")mod=1.1;if(G.tactic==="defence")mod=0.9;
+            const myE=myR*mod, oppE=oppR;
+            const log=[];let mg=0,og=0;
+            const ev=[];for(let i=0;i<rng(5,12);i++)ev.push(rng(1,90));ev.sort((a,b)=>a-b);
+            for(let min of[...new Set(ev)]){
+                const roll=Math.random(),adv=myE/(myE+oppE);
+                if(roll<adv*0.35){mg++;const s=pick(sp.filter(p=>p.pos!=="ВРТ"));let msg=`⚽ ${min}' ГОООЛ! ${s.name} забивает!`;log.push({min,text:msg,type:'goal'});}
+                else if(roll>(1-(1-adv)*0.35)){og++;log.push({min,text:`😞 ${min}' Гол соперника... ${opp.team.name} забивает.`,type:'goal-conceded'});}
+                else if(roll<adv*0.55)log.push({min,text:`🔥 ${min}' Опасный момент!`,type:'highlight'});
+                else if(roll>(1-(1-adv)*0.55))log.push({min,text:`🛑 ${min}' Опасно у наших ворот!`,type:'highlight'});
+                else log.push({min,text:`${min}' Борьба в центре поля.`,type:'neutral'});
+            }
+            log.push({min:90,text:'--- Финальный свисток ---',type:'neutral'});
+            const result={myGoals:mg,oppGoals:og,log,opponentName:opp.team.name};
+            const mt=G.league[G.playerTeamId]; mt.played++; mt.goalsFor+=mg; mt.goalsAgainst+=og;
+            opp.team.played++; opp.team.goalsFor+=og; opp.team.goalsAgainst+=mg;
+            if(mg>og){mt.wins++;mt.points+=3;opp.team.losses++;}
+            else if(mg<og){mt.losses++;opp.team.wins++;opp.team.points+=3;}
+            else{mt.draws++;mt.points++;opp.team.draws++;opp.team.points++;}
+            G.players.forEach(p=>p.contract--);
+            updateFinances(); G.budget+=G.ticketIncome; G.budget-=G.totalWages;
+            G.lastMatchResult=result; G.tour++;
+            if(G.tour%3===0)refreshTransfers();
+            if(G.tour>G.maxTours)checkSeasonEnd();
+            return result;
+        }
+
+        function checkSeasonEnd(){
+            const s=[...G.league].sort((a,b)=>{if(b.points!==a.points)return b.points-a.points;const ga=a.goalsFor-a.goalsAgainst,gb=b.goalsFor-b.goalsAgainst;if(gb!==ga)return gb-ga;return b.goalsFor-a.goalsFor;});
+            const place=s.findIndex(t=>t.isPlayer)+1; G.seasonOver=true;
+            if(place<=2)alert(`🏆 Место: ${place}. ПРЯМОЕ ПОВЫШЕНИЕ В РПЛ!`);
+            else if(place<=4)alert(`Место: ${place}. ${Math.random()>0.5?'Выиграли стыки! В РПЛ!':'Поражение в стыках.'}`);
+            else if(place>=16)alert(`😞 Место: ${place}. Вылет во Вторую лигу.`);
+            else alert(`Место: ${place}. Остаётесь в Первой лиге.`);
+        }
+
+        function refreshTransfers(){G.transferList=[];for(let i=0;i<12;i++)G.transferList.push(generatePlayer(42,82,18,33));G.transferList.sort((a,b)=>b.rating-a.rating);}
+        function updateFinances(){G.totalWages=G.players.reduce((s,p)=>s+p.salary,0);const place=getPlace();G.ticketIncome=50000+Math.max(0,(18-place)*3000);}
+        function getPlace(){if(G.playerTeamId<0)return 18;const s=[...G.league].sort((a,b)=>{if(b.points!==a.points)return b.points-a.points;const ga=a.goalsFor-a.goalsAgainst,gb=b.goalsFor-b.goalsAgainst;if(gb!==ga)return gb-ga;return b.goalsFor-a.goalsFor;});return s.findIndex(t=>t.isPlayer)+1;}
+
+        // ===== ОТРИСОВКА =====
+        function renderGame(){
+            if(!G.teamChosen){renderTeamSelect();return;}
+            document.getElementById('main-header').style.display='flex';
+            document.getElementById('tour-info').textContent=G.tour>G.maxTours?G.maxTours:G.tour;
+            document.getElementById('place-info').textContent=getPlace();
+            document.getElementById('budget-info').textContent=G.budget.toLocaleString();
+            renderSquad(); renderLeague(); renderTransfers(); renderFinances();
+        }
+
+        function renderTeamSelect(){
+            document.getElementById('main-header').style.display='none';
+            document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+            const sp=document.getElementById('screen-squad'); sp.style.display='block';
+            sp.innerHTML='<h2>⚽ Выберите команду</h2><p style="color:var(--text2);margin-bottom:12px;">Первая лига, 18 команд, 34 тура.</p><div id="team-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>';
+            const grid=document.getElementById('team-grid');
+            FIRST_LEAGUE_TEAMS.forEach((name,i)=>{
+                const b=document.createElement('button'); b.className='btn small';
+                b.style.cssText='text-align:left;background:var(--bg);border:1px solid var(--border);color:var(--text);';
+                b.textContent=name; b.onclick=function(){chooseTeam(i);};
+                grid.appendChild(b);
+            });
+        }
+
+        function switchScreen(name){
+            document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+            document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+            const panel=document.getElementById('screen-'+name); if(panel)panel.style.display='block';
+            const btn=document.querySelector(`[data-screen="${name}"]`); if(btn)btn.classList.add('active');
+        }
+
+        function renderSquad(){
+            const sp=document.getElementById('screen-squad');
+            if(!G.formation)G.formation="4-4-2";
+            if(G.startingIds.size===0)G.startingIds=new Set(G.players.slice(0,11).map(p=>p.id));
+            const formations={
+                "4-4-2":["GK","DL","DCL","DCR","DR","ML","MCL","MCR","MR","FCL","FCR"],
+                "4-3-3":["GK","DL","DCL","DCR","DR","ML","MC","MR","FCL","FC","FCR"],
+                "4-2-4":["GK","DL","DCL","DCR","DR","MCL","MCR","FLL","FCL","FCR","FRR"],
+                "4-5-1":["GK","DL","DCL","DCR","DR","ML","MCL","MC","MCR","MR","FC"],
+                "3-5-2":["GK","DCL","DC","DCR","ML","MCL","MC","MCR","MR","FCL","FCR"],
+                "3-4-3":["GK","DCL","DC","DCR","ML","MCL","MCR","MR","FCL","FC","FCR"],
+                "5-3-2":["GK","DL","DCL","DC","DCR","DR","MCL","MC","MCR","FCL","FCR"]
+            };
+            const fp=formations[G.formation];
+            const gkP=G.players.filter(p=>p.pos==="ВРТ").sort((a,b)=>b.rating-a.rating);
+            const dP=G.players.filter(p=>p.pos==="ЗАЩ").sort((a,b)=>b.rating-a.rating);
+            const mP=G.players.filter(p=>p.pos==="ПЗ").sort((a,b)=>b.rating-a.rating);
+            const fP=G.players.filter(p=>p.pos==="НПД").sort((a,b)=>b.rating-a.rating);
+            const assigned=new Set();
+            const starting=fp.map(pos=>{
+                let pool; if(pos.startsWith("GK"))pool=gkP;else if(pos.startsWith("D"))pool=dP;else if(pos.startsWith("M"))pool=mP;else pool=fP;
+                const av=pool.filter(p=>!assigned.has(p.id));if(av.length>0){const p=av[0];assigned.add(p.id);return p;}
+                const all=G.players.filter(p=>!assigned.has(p.id));if(all.length>0){const p=all[0];assigned.add(p.id);return p;}
+                return null;
+            });
+            G.startingIds=new Set(starting.filter(p=>p).map(p=>p.id));
+            const bench=G.players.filter(p=>!G.startingIds.has(p.id));
+
+            let html='<h2>📋 Состав команды — '+G.league[G.playerTeamId].name+'</h2>';
+            html+='<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">';
+            html+=`<button class="btn small" id="btn-tactic" style="background:#555;">Стиль: ${G.tactic==='balanced'?'Сбалансированный ⚖':G.tactic==='attack'?'Атакующий 🔥':'Оборонительный 🛡'}</button>`;
+            html+=`<button class="btn small" id="btn-formation" style="background:#37474f;">Схема: ${G.formation} 🔄</button>`;
+            html+='<button class="btn accent2" id="btn-play-match">▶ Сыграть матч</button></div>';
+            html+='<div id="field" style="position:relative;width:100%;aspect-ratio:3/4;max-height:600px;background:linear-gradient(180deg,#2e7d32,#388e3c 30%,#43a047 50%,#388e3c 70%,#2e7d32);border-radius:12px;margin:0 auto;border:3px solid #fff;box-shadow:inset 0 0 40px rgba(0,0,0,0.3);">';
+            html+='<svg style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;" viewBox="0 0 300 400"><rect x="10" y="10" width="280" height="380" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2"/><line x1="10" y1="200" x2="290" y2="200" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><circle cx="150" cy="200" r="50" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><rect x="110" y="10" width="80" height="40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/><rect x="110" y="350" width="80" height="40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/></svg>';
+            // Вратарь
+            html+='<div style="position:absolute;bottom:3%;left:50%;transform:translateX(-50%);"><div class="pc" data-idx="0" style="background:rgba(33,37,43,0.9);border-radius:8px;padding:5px 8px;text-align:center;cursor:pointer;border:2px solid #ff9800;min-width:60px;"><div style="font-size:0.65rem;font-weight:700;color:#fff;">'+(starting[0]?starting[0].name.split(' ')[0]:'—')+'</div><div style="font-size:0.7rem;color:#4caf50;font-weight:700;">'+(starting[0]?starting[0].rating:'—')+'</div></div></div>';
+            // Защитники
+            const defs=fp.filter(p=>p.startsWith("D")); if(defs.length){
+                html+='<div style="position:absolute;bottom:20%;left:0;width:100%;display:flex;justify-content:center;gap:2%;">';
+                defs.forEach((pos,i)=>{const p=starting[fp.indexOf(pos)];html+=`<div class="pc" data-idx="${fp.indexOf(pos)}" style="background:rgba(33,37,43,0.9);border-radius:8px;padding:4px 6px;text-align:center;cursor:pointer;border:2px solid #4caf50;min-width:55px;"><div style="font-size:0.6rem;font-weight:600;color:#fff;">${p?p.name.split(' ')[0]:'—'}</div><div style="font-size:0.65rem;color:#4caf50;font-weight:700;">${p?p.rating:'—'}</div></div>`;});
+                html+='</div>';
+            }
+            // Полузащитники
+            const mids=fp.filter(p=>p.startsWith("M")); if(mids.length){
+                html+='<div style="position:absolute;bottom:40%;left:0;width:100%;display:flex;justify-content:center;gap:2%;">';
+                mids.forEach((pos,i)=>{const p=starting[fp.indexOf(pos)];html+=`<div class="pc" data-idx="${fp.indexOf(pos)}" style="background:rgba(33,37,43,0.9);border-radius:8px;padding:4px 6px;text-align:center;cursor:pointer;border:2px solid #2196f3;min-width:55px;"><div style="font-size:0.6rem;font-weight:600;color:#fff;">${p?p.name.split(' ')[0]:'—'}</div><div style="font-size:0.65rem;color:#4caf50;font-weight:700;">${p?p.rating:'—'}</div></div>`;});
+                html+='</div>';
+            }
+            // Нападающие
+            const fwds=fp.filter(p=>p.startsWith("F")); if(fwds.length){
+                html+='<div style="position:absolute;bottom:62%;left:0;width:100%;display:flex;justify-content:center;gap:3%;">';
+                fwds.forEach((pos,i)=>{const p=starting[fp.indexOf(pos)];html+=`<div class="pc" data-idx="${fp.indexOf(pos)}" style="background:rgba(33,37,43,0.9);border-radius:8px;padding:4px 6px;text-align:center;cursor:pointer;border:2px solid #e53935;min-width:55px;"><div style="font-size:0.6rem;font-weight:600;color:#fff;">${p?p.name.split(' ')[0]:'—'}</div><div style="font-size:0.65rem;color:#4caf50;font-weight:700;">${p?p.rating:'—'}</div></div>`;});
+                html+='</div>';
+            }
+            html+='</div>';
+            // Запасные
+            html+='<div style="margin-top:12px;"><h3 style="color:var(--text2);">🔄 Запасные</h3><div id="bench" style="display:flex;gap:8px;flex-wrap:wrap;">';
+            bench.forEach(p=>{html+=`<div class="bp" data-pid="${p.id}" style="background:rgba(33,37,43,0.8);border-radius:6px;padding:4px 8px;cursor:pointer;border:1px solid var(--border);font-size:0.7rem;"><span style="font-weight:600;">${p.name.split(' ')[0]}</span> <span style="color:#4caf50;">${p.rating}</span> (${p.pos})</div>`;});
+            html+='</div></div>';
+            // Результат матча
+            if(G.lastMatchResult){const r=G.lastMatchResult;html+=`<div style="background:#1a1d23;padding:12px;border-radius:8px;margin-top:12px;"><strong>Предыдущий матч:</strong> ${G.league[G.playerTeamId].name} ${r.myGoals}-${r.oppGoals} ${r.opponentName} ${r.myGoals>r.oppGoals?'✅ Победа!':r.myGoals<r.oppGoals?'❌ Поражение':'🤝 Ничья'}</div><div class="match-log" style="display:block;margin-top:8px;">${r.log.map(e=>`<div class="${e.type==='goal'?'goal':e.type==='goal-conceded'?'goal-conceded':''}">${e.minute}' ${e.text}</div>`).join('')}</div>`;}
+            else html+='<p style="color:var(--text2);margin-top:12px;">Нажмите «Сыграть матч», чтобы начать сезон!</p>';
+            sp.innerHTML=html;
+
+            // Обработчики
+            document.getElementById('btn-tactic').onclick=()=>{const t=['balanced','attack','defence'];G.tactic=t[(t.indexOf(G.tactic)+1)%3];renderSquad();};
+            document.getElementById('btn-formation').onclick=()=>{const f=["4-4-2","4-3-3","4-2-4","4-5-1","3-5-2","3-4-3","5-3-2"];G.formation=f[(f.indexOf(G.formation)+1)%f.length];G.startingIds=new Set(G.players.slice(0,11).map(p=>p.id));renderSquad();};
+            document.getElementById('btn-play-match').onclick=()=>{if(G.tour>G.maxTours){alert('Сезон завершён!');return;}if(!G.players.some(p=>p.pos==='ВРТ')){alert('Нет вратаря!');return;}simulateMatch();updateFinances();renderGame();switchScreen('squad');};
+            document.querySelectorAll('.pc').forEach(c=>{c.onclick=function(){const idx=parseInt(this.dataset.idx);const p=starting[idx];if(!p)return;const act=confirm(`${p.name} (${p.pos}, ${p.rating})\nOK — заменить, Отмена — продать.`);if(act){window._sel={player:p};this.style.boxShadow='0 0 12px 3px #ffeb3b';}else{if(G.players.length<=11){alert('Минимум 11 игроков!');return;}if(confirm(`Продать за ${Math.round(p.rating*900+p.age*200).toLocaleString()}₽?`)){G.budget+=Math.round(p.rating*900+p.age*200);G.players=G.players.filter(pl=>pl.id!==p.id);updateFinances();renderGame();}}};});
+            document.querySelectorAll('.bp').forEach(b=>{b.onclick=function(){if(!window._sel){alert('Сначала кликните по игроку на поле.');return;}const pid=parseInt(this.dataset.pid);const bp=G.players.find(p=>p.id===pid);if(!bp)return;if(confirm(`Замена: ${window._sel.player.name} ↔ ${bp.name}?`)){G.startingIds.delete(window._sel.player.id);G.startingIds.add(bp.id);window._sel=null;renderGame();}};});
+        }
+
+        function renderLeague(){
+            const s=[...G.league].sort((a,b)=>{if(b.points!==a.points)return b.points-a.points;const ga=a.goalsFor-a.goalsAgainst,gb=b.goalsFor-b.goalsAgainst;if(gb!==ga)return gb-ga;return b.goalsFor-a.goalsFor;});
+            document.querySelector('#league-table tbody').innerHTML=s.map((t,i)=>`<tr style="${t.isPlayer?'background:rgba(76,175,80,0.15);font-weight:700;':''}"><td>${i+1}</td><td>${t.name}${t.isPlayer?'⭐':''}</td><td>${t.played}</td><td>${t.wins}</td><td>${t.draws}</td><td>${t.losses}</td><td>${t.goalsFor}</td><td>${t.goalsAgainst}</td><td>${t.points}</td></tr>`).join('');
+        }
+
+        function renderTransfers(){
+            document.querySelector('#transfer-table tbody').innerHTML=G.transferList.map((p,i)=>{const pr=Math.round(p.rating*1000+p.age*300);return `<tr><td>${p.name}</td><td>${p.pos}</td><td>${p.rating}</td><td>${p.age}</td><td>${pr.toLocaleString()}₽</td><td><button class="btn small btn-buy" data-idx="${i}" ${G.budget>=pr&&G.players.length<22?'':'disabled'}>Купить</button></td></tr>`;}).join('');
+            document.querySelectorAll('.btn-buy').forEach(b=>{b.onclick=function(){const idx=parseInt(this.dataset.idx);const p=G.transferList[idx];const pr=Math.round(p.rating*1000+p.age*300);if(G.players.length>=22){alert('Максимум 22 игрока!');return;}if(G.budget<pr){alert('Недостаточно бюджета!');return;}if(confirm(`Купить ${p.name} за ${pr.toLocaleString()}₽?`)){G.budget-=pr;G.players.push({...p,id:Date.now()+Math.random(),contract:rng(15,30)});G.transferList.splice(idx,1);updateFinances();renderGame();}};});
+        }
+
+        function renderFinances(){
+            document.getElementById('fin-budget').textContent=G.budget.toLocaleString()+'₽';
+            document.getElementById('fin-income').textContent='+'+G.ticketIncome.toLocaleString()+'₽';
+            document.getElementById('fin-wages').textContent='-'+G.totalWages.toLocaleString()+'₽';
+            const prof=G.ticketIncome-G.totalWages; document.getElementById('fin-profit').textContent=(prof>=0?'+':'')+prof.toLocaleString()+'₽';
+            document.getElementById('fin-profit').style.color=prof>=0?'#4caf50':'#e53935';
+            document.querySelector('#wages-table tbody').innerHTML=G.players.sort((a,b)=>b.salary-a.salary).map(p=>`<tr><td>${p.name} (${p.pos})</td><td>${p.salary.toLocaleString()}₽</td><td>${p.contract}тур.</td></tr>`).join('');
+        }
+
+        // Навигация
+        document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',function(){switchScreen(this.dataset.screen);}));
+        document.getElementById('btn-refresh-transfers').addEventListener('click',()=>{refreshTransfers();renderTransfers();});
+
+        // Старт
+        initGame();
+        renderGame();
+    </script>
+</body>
+</html>
